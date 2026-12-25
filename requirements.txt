@@ -1,0 +1,7 @@
+ultralytics
+opencv-python
+numpy
+onnxruntime
+# chi can khi train
+roboflow
+onnx
