@@ -88,7 +88,7 @@ def main():
     prev, shot, view, screen = None, 0, first, None
     log_file = open(f"{a.out}/fps.csv", "w", newline="")
     log = csv.writer(log_file)
-    log.writerow(["video_t", "fps", "detect_ms", "latency_ms", "dropped"])
+    log.writerow(["video_t", "fps", "detect_ms", "latency_ms", "dropped", "draw_ms", "show_ms"])
     ui = UI(a.half)
     win = "Badminton heatmap"
     cv2.namedWindow(win, cv2.WINDOW_NORMAL | cv2.WINDOW_FREERATIO)   # phóng to là tràn khung
@@ -124,8 +124,7 @@ def main():
                 if prev:
                     fps = 0.9 * fps + 0.1 / (now - prev) if fps else 1 / (now - prev)
                 prev = now
-                log.writerow([f"{t:.2f}", f"{fps:.1f}", f"{det_ms:.1f}",
-                              f"{(now - captured) * 1000:.1f}", dropped])
+                latency = (now - captured) * 1000
 
                 view = frame.copy()
                 cv2.polylines(view, [np.int32(pts)], True, (0, 255, 255), 2)
@@ -144,14 +143,20 @@ def main():
             now = time.perf_counter()
             if ui.dirty or (new and now - drawn > 0.5):    # vẽ heatmap 2 lần/giây là đủ
                 view_hm, drawn = court_panel(window, ui), now
+            t1 = time.perf_counter()
+            t2 = t1
             if new or ui.dirty:
                 screen = compose(view, view_hm, ui, window, {
                     "fps": fps, "det_ms": det_ms, "window": k + 1, "t": t, "motion": motion,
                     "paused": reader.paused, "source": os.path.basename(a.source),
                     "progress": min(last_id / reader.total, 1) if reader.total else 0})
+                t2 = time.perf_counter()
                 cv2.imshow(win, screen)
                 ui.dirty = False
             cv2.waitKey(1)
+            if new:          # ghi thời gian từng khâu để biết chỗ nào chậm
+                log.writerow([f"{t:.2f}", f"{fps:.1f}", f"{det_ms:.1f}", f"{latency:.1f}", dropped,
+                              f"{(t2 - t1) * 1000:.1f}", f"{(time.perf_counter() - t2) * 1000:.1f}"])
             cmd, ui.cmd = ui.cmd, None
             if cmd == "quit" or cv2.getWindowProperty(win, cv2.WND_PROP_VISIBLE) < 1:
                 break

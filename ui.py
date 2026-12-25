@@ -22,6 +22,7 @@ SX, SW = 1062, 190
 class UI:
     def __init__(self, half):
         self.half, self.cmd, self.drag, self.dirty = half, None, None, True
+        self.base, self.heat = None, None                     # phần tĩnh đã vẽ sẵn
 
     def on_mouse(self, e, x, y, flags=0, *_):
         x, y = x / SC[0], y / SC[1]
@@ -68,9 +69,9 @@ def box(c, x, y, w, h, fill=CARD):
     rect(c, x, y, w, h, EDGE, 1)
 
 
-def paste(c, img, x, y, w, h):
+def paste(c, img, x, y, w, h, fast=False):
     (x0, y0), (x1, y1) = P(x, y), P(x + w, y + h)
-    mode = cv2.INTER_AREA if x1 - x0 < img.shape[1] else cv2.INTER_CUBIC
+    mode = cv2.INTER_LINEAR if fast else cv2.INTER_AREA if x1 - x0 < img.shape[1] else cv2.INTER_CUBIC
     c[y0:y1, x0:x1] = cv2.resize(img, (x1 - x0, y1 - y0), interpolation=mode)
 
 
@@ -78,7 +79,7 @@ def court_panel(hm, ui):
     return hm.render(ui.half)
 
 
-def compose(frame, heat_img, ui, hm, stats):
+def panels(heat_img, ui, hm, stats):
     c = np.full((round(720 * SC[1]), round(1280 * SC[0]), 3), BG, np.uint8)
     text(c, "BADMINTON HEATMAP", 16, 34, 0.85, TEXT, 2)
     text(c, stats.get("source", ""), 330, 33, 0.5, ACC)
@@ -90,10 +91,6 @@ def compose(frame, heat_img, ui, hm, stats):
     text(c, "COURT HEATMAP (TOP VIEW)", 596, 80, 0.55)
     text(c, "HEATMAP SETTINGS", 1058, 80, 0.5)
     text(c, "STATISTICS", 1058, 320, 0.5)
-    r = min(536 / frame.shape[1], 320 / frame.shape[0])
-    paste(c, frame, 24, 90, int(frame.shape[1] * r), int(frame.shape[0] * r))
-    rect(c, 24, 424, 536, 6, EDGE)
-    rect(c, 24, 424, 536 * stats.get("progress", 0), 6, ACC)
     for x, y, w, h, cmd, label in BUTTONS:
         on = cmd in (ui.half, "cmap:" + hm.style["cmap"]) or (cmd == "pause" and stats.get("paused"))
         if cmd == "pause" and stats.get("paused"):
@@ -101,15 +98,6 @@ def compose(frame, heat_img, ui, hm, stats):
         box(c, x, y, w, h, ACC if on else CARD)
         tw = cv2.getTextSize(label, cv2.FONT_HERSHEY_DUPLEX, 0.48 * min(SC), 1)[0][0] / SC[0]
         text(c, label, x + (w - tw) // 2, y + h // 2 + 6, 0.48, CARD if on else TEXT)
-    cards = [("FPS", f"{stats['fps']:.1f}"), ("DETECT", f"{stats['det_ms']:.0f} ms"),
-             ("PERIOD", str(stats["window"])),
-             ("TIME", "{:02d}:{:02d}".format(*divmod(int(stats["t"]), 60)))]
-    for i, (name, value) in enumerate(cards):
-        x = 24 + i * 135
-        box(c, x, 508, 130, 72)
-        rect(c, x, 508, 5, 72, ACC)
-        text(c, name, x + 16, 532, 0.42, DIM)
-        text(c, value, x + 16, 566, 0.75, TEXT, 2)
     r = min(420 / heat_img.shape[1], 535 / heat_img.shape[0])
     w, h = int(heat_img.shape[1] * r), int(heat_img.shape[0] * r)
     paste(c, heat_img, 584 + (450 - w) // 2, 170 + (535 - h) // 2, w, h)
@@ -143,4 +131,25 @@ def compose(frame, heat_img, ui, hm, stats):
         text(c, f"Avg speed: {speed:.1f} m/s", 1070, y + 98, 0.43)
         text(c, "Most occupied zone", 1070, y + 124, 0.4, DIM)
         text(c, f"{spot} {z.max():.0f}%" if secs else "-", 1070, y + 148, 0.45)
+    return c
+
+
+def compose(frame, heat_img, ui, hm, stats):
+    """Phần tĩnh chỉ vẽ lại khi heatmap/nút đổi (khoảng 2 lần/giây); mỗi khung chỉ vẽ phần động."""
+    if ui.dirty or heat_img is not ui.heat:
+        ui.base, ui.heat = panels(heat_img, ui, hm, stats), heat_img
+    c = ui.base.copy()
+    r = min(536 / frame.shape[1], 320 / frame.shape[0])
+    paste(c, frame, 24, 90, int(frame.shape[1] * r), int(frame.shape[0] * r), fast=True)
+    rect(c, 24, 424, 536, 6, EDGE)
+    rect(c, 24, 424, 536 * stats.get("progress", 0), 6, ACC)
+    cards = [("FPS", f"{stats['fps']:.1f}"), ("DETECT", f"{stats['det_ms']:.0f} ms"),
+             ("PERIOD", str(stats["window"])),
+             ("TIME", "{:02d}:{:02d}".format(*divmod(int(stats["t"]), 60)))]
+    for i, (name, value) in enumerate(cards):
+        x = 24 + i * 135
+        box(c, x, 508, 130, 72)
+        rect(c, x, 508, 5, 72, ACC)
+        text(c, name, x + 16, 532, 0.42, DIM)
+        text(c, value, x + 16, 566, 0.75, TEXT, 2)
     return c
