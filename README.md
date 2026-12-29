@@ -1,31 +1,83 @@
-# Badminton Player Heatmap (realtime)
+# 🏸 Heatmap vùng hoạt động của vận động viên cầu lông (realtime)
 
-Phát hiện vận động viên bằng **CNN tự thiết kế, train từ đầu** (không dùng pose estimation; YOLO chỉ dùng để
-gắn nhãn dữ liệu), ánh xạ điểm chân lên sân 6,1 × 13,4 m bằng Homography và hiển thị heatmap trực tiếp.
+Hệ thống phát hiện vận động viên từ video hoặc camera, ánh xạ vị trí bàn chân lên sân thật
+và hiển thị heatmap trực tiếp. Đồ án cuối kỳ, Trường Đại học Sư phạm Kỹ thuật.
 
-Test (747 ảnh): precision 0,995, recall 0,981, AP50 0,992. Khoảng 26 FPS trên Ryzen 5 7235HS (CPU).
+## Thành viên nhóm
+
+| STT | Họ và tên | MSSV |
+|:---:|---|:---:|
+| 1 | Nguyễn Văn Thành | 25134099 |
+| 2 | Nguyễn Văn Thắng | 25134101 |
+| 3 | Đoàn Tấn Tài | 25134093 |
+| 4 | Vũ Đình Minh | 25134062 |
+
+![Giao diện chương trình](docs/giao_dien.png)
+
+## Cách làm
+- **Phát hiện:** CNN do nhóm tự thiết kế (khoảng 1,73 triệu tham số), huấn luyện từ đầu, đoán điểm chân và
+  kích thước khung. Không dùng pose estimation. YOLO chỉ dùng để gắn nhãn dữ liệu huấn luyện.
+- **Điểm chân:** so phần đáy khung với ảnh nền sân để tìm điểm giữa hai bàn chân.
+- **Ánh xạ:** chọn 4 góc sân một lần, dùng Homography đổi pixel sang tọa độ sân 6,1 × 13,4 m.
+- **Heatmap:** lưới ô 10 cm, cộng dồn số giây đứng tại mỗi ô, lưu theo mốc 10 phút.
+
+## Quy trình
+
+```mermaid
+flowchart LR
+    A[Video / camera] --> B[CNN phát hiện]
+    B --> C[Tinh chỉnh điểm chân]
+    C --> D[Homography]
+    D --> E[Lọc trong sân, cộng thời gian]
+    E --> F[Heatmap và thống kê]
+```
+
+Huấn luyện: tải dữ liệu → chia train/val/test **theo video** → gắn nhãn train/val bằng YOLO →
+train CNN trên Google Colab → xuất ONNX.
+
+## Kết quả
+
+Đánh giá trên 747 ảnh kiểm tra (nhãn gốc của bộ dữ liệu), đầu vào 448 × 256:
+
+| Precision | Recall | AP50 | Sai số điểm chân (trung vị, ảnh rộng 1280) |
+|:---:|:---:|:---:|:---:|
+| 0,995 | 0,981 | 0,992 | 3,2 px |
+
+Tốc độ trên video thử 144 giây (AMD Ryzen 5 7235HS, chạy bằng CPU): **26,3 FPS**, độ trễ trung bình 44 ms.
+
+![Thống kê cuối video](docs/thong_ke.png)
 
 ## Cài đặt và chạy
+
     pip install -r requirements.txt
     python main.py --source match.mp4 --weights cnn448.onnx --half both
 
-`--source 0` dùng camera, `--window 30` đổi mốc lưu (mặc định 600 s), `--recalib` chọn lại 4 góc sân.
-Camera phải đứng yên và đặt phía sau cuối sân.
+| Tùy chọn | Ý nghĩa |
+|---|---|
+| `--source 0` | Dùng camera |
+| `--recalib` | Chọn lại 4 góc sân |
+| `--window 30` | Đổi mốc lưu (mặc định 600 giây) |
+| `--doubles` | Đánh đôi |
 
-## Cấu trúc
+## Cấu trúc mã nguồn
+
 | File | Việc |
 |---|---|
-| main.py | Luồng đọc và xử lý chính |
-| court.py | Chọn 4 góc, Homography |
-| detector.py, feet.py | Detect người, tinh chỉnh điểm chân |
-| heatmap.py | Heatmap tích luỹ, quãng đường |
-| ui.py, report.py | Giao diện, thống kê |
-| train_cnn.py | Gắn nhãn, train CNN trên Google Colab |
-| resize_onnx.py | Đổi đầu vào ONNX sang 448x256 |
-| test_core.py | Kiểm tra nhanh |
+| `main.py` | Luồng đọc video và xử lý chính |
+| `court.py` | Chọn 4 góc, Homography |
+| `detector.py`, `feet.py` | Chạy CNN, tinh chỉnh điểm chân |
+| `heatmap.py` | Heatmap tích lũy, quãng đường |
+| `ui.py`, `report.py` | Giao diện, thống kê |
+| `train_cnn.py` | Gắn nhãn, huấn luyện CNN |
+| `resize_onnx.py` | Đổi đầu vào ONNX sang 448 × 256 |
+| `test_core.py` | Kiểm tra nhanh |
+
+## Hạn chế
+Camera phải đứng yên phía sau cuối sân. Mô hình mới được đánh giá trên cùng bộ dữ liệu, chưa đánh giá trên
+sân và góc máy khác. Vị trí có thể lệch khi vận động viên nhảy hoặc bị che.
 
 ## Tham khảo
-- Haq, Tarashima, Tagawa, "Heatmap Visualization and Badminton Player Detection using CNN", IES 2022.
-- Dataset: https://universe.roboflow.com/my-workspace-ix0sm/badminton-crsqf (CC BY 4.0).
-- Zhou và cộng sự, "Objects as Points", 2019.
-- Ultralytics YOLO (AGPL-3.0), chỉ dùng gắn nhãn.
+- Haq, Tarashima, Tagawa, *Heatmap Visualization and Badminton Player Detection using CNN*, IES 2022.
+- Zhou, Wang, Krähenbühl, *Objects as Points*, 2019.
+- [Dataset badminton (Roboflow Universe)](https://universe.roboflow.com/my-workspace-ix0sm/badminton-crsqf), CC BY 4.0.
+- Ultralytics YOLO (AGPL-3.0), chỉ dùng để gắn nhãn.
