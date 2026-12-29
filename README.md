@@ -3,11 +3,11 @@
 Phát hiện vận động viên bằng **CNN tự thiết kế, train từ đầu** (không dùng pose estimation; YOLO chỉ dùng để
 gắn nhãn dữ liệu), ánh xạ điểm chân lên sân 6,1 × 13,4 m bằng Homography và hiển thị heatmap trực tiếp.
 
-Test (747 ảnh): precision 0,993, recall 0,980, AP50 0,986. Khoảng 22 FPS trên Ryzen 5 7235HS (CPU).
+Test (747 ảnh): precision 0,995, recall 0,981, AP50 0,992. Khoảng 26 FPS trên Ryzen 5 7235HS (CPU).
 
 ## Cài đặt và chạy
     pip install -r requirements.txt
-    python main.py --source match.mp4 --weights cnn.onnx --half both
+    python main.py --source match.mp4 --weights cnn448.onnx --half both
 
 `--source 0` dùng camera, `--window 30` đổi mốc lưu (mặc định 600 s), `--recalib` chọn lại 4 góc sân.
 Camera phải đứng yên và đặt phía sau cuối sân.
@@ -21,6 +21,7 @@ Camera phải đứng yên và đặt phía sau cuối sân.
 | heatmap.py | Heatmap tích luỹ, quãng đường |
 | ui.py, report.py | Giao diện, thống kê |
 | train_cnn.py | Gắn nhãn, train CNN trên Google Colab |
+| resize_onnx.py | Đổi đầu vào ONNX sang 448x256 |
 | test_core.py | Kiểm tra nhanh |
 
 ## Tham khảo
