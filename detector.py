@@ -1,4 +1,4 @@
-"""CNN tự thiết kế (train từ đầu) đoán điểm chân + kích thước khung. KHÔNG dùng YOLO, KHÔNG pose."""
+
 import cv2
 import numpy as np
 
