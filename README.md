@@ -54,7 +54,7 @@ Tốc độ trên video thử 144 giây (AMD Ryzen 5 7235HS, chạy bằng CPU):
 
 | Tùy chọn | Ý nghĩa |
 |---|---|
-| `--source 0` | Dùng camera |
+| `--source match.mp4` | Dùng video đã chuẩn bị nằm trong cùng folder với main.py  |
 | `--recalib` | Chọn lại 4 góc sân |
 | `--window 30` | Đổi mốc lưu (mặc định 600 giây) |
 | `--doubles` | Đánh đôi |
