@@ -1,7 +1,7 @@
 # 🏸 Heatmap vùng hoạt động của vận động viên cầu lông (realtime)
 
 Hệ thống phát hiện vận động viên từ video hoặc camera, ánh xạ vị trí bàn chân lên sân thật
-và hiển thị heatmap trực tiếp. Đồ án cuối kỳ, Trường Đại học Sư phạm Kỹ thuật.
+và hiển thị heatmap trực tiếp.
 
 ## Thành viên nhóm
 
