@@ -1,4 +1,4 @@
-"""python main.py --source match.mp4 --weights best.pt"""
+"""python main.py --source match.mp4 --weights cnn.onnx"""
 import argparse, csv, ctypes, json, os, threading, time
 import cv2
 import numpy as np
@@ -53,7 +53,7 @@ def main():
         pass
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", default="match.mp4")
-    ap.add_argument("--weights", default="best.pt")
+    ap.add_argument("--weights", default="cnn.onnx")
     ap.add_argument("--imgsz", type=int, default=480)
     ap.add_argument("--half", choices=["bottom", "top", "both"], default="bottom")
     ap.add_argument("--doubles", action="store_true")

@@ -1,7 +1,10 @@
-ultralytics
 opencv-python
 numpy
 onnxruntime
-# chi can khi train
-roboflow
+# chi can khi train (Colab)
+torch
 onnx
+onnxscript
+ultralytics  # chi de gan nhan
+roboflow
+pyyaml

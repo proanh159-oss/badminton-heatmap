@@ -1,22 +1,38 @@
-"""CNN detector (YOLO detection, KHÔNG pose). Điểm chân = giữa cạnh đáy bbox."""
+"""CNN tự thiết kế (train từ đầu) đoán điểm chân + kích thước khung. KHÔNG dùng YOLO, KHÔNG pose."""
+import cv2
 import numpy as np
-from ultralytics import YOLO
+
+IW, IH, STRIDE = 512, 288, 4          # kích thước vào mạng, bước của bản đồ ra
+
+
+def preprocess(frame):
+    img = cv2.resize(frame, (IW, IH))
+    return (img.astype(np.float32) / 255 - 0.5).transpose(2, 0, 1)
+
+
+def decode(out, conf=0.3, topk=20):
+    """out[5,h,w]: xác suất điểm chân, rộng, cao, lệch x, lệch y -> boxes (tỉ lệ 0..1), feet, scores."""
+    heat = out[0]
+    peak = (heat == cv2.dilate(heat, np.ones((5, 5), np.uint8))) & (heat >= conf)
+    ys, xs = np.nonzero(peak)
+    order = np.argsort(-heat[ys, xs])[:topk]
+    ys, xs = ys[order], xs[order]
+    h, w = heat.shape
+    fx, fy = (xs + out[3, ys, xs]) / w, (ys + out[4, ys, xs]) / h
+    bw, bh = out[1, ys, xs], out[2, ys, xs]
+    boxes = np.stack([fx - bw / 2, fy - bh, fx + bw / 2, fy], 1).astype(np.float32)
+    return boxes, np.stack([fx, fy], 1).astype(np.float32), heat[ys, xs]
 
 
 class Detector:
-    def __init__(self, weights, imgsz=480, conf=0.35):
-        self.model = YOLO(weights, task="detect")
-        self.imgsz, self.conf = imgsz, conf
-        self.ids = None
+    def __init__(self, weights, imgsz=None, conf=0.3):
+        import onnxruntime as ort
+        self.sess = ort.InferenceSession(weights, providers=["CPUExecutionProvider"])
+        self.conf = conf
 
     def __call__(self, frame):
-        """Trả về (boxes Nx4, feet Nx2), sắp theo confidence giảm dần."""
-        r = self.model.predict(frame, imgsz=self.imgsz, conf=self.conf, verbose=False)[0]
-        if self.ids is None:
-            self.ids = [i for i, n in r.names.items() if n == "person"]
-        keep = np.isin(r.boxes.cls.cpu().numpy(), self.ids)
-        xyxy = r.boxes.xyxy.cpu().numpy()[keep]
-        order = np.argsort(-r.boxes.conf.cpu().numpy()[keep])
-        xyxy = xyxy[order]
-        feet = np.c_[(xyxy[:, 0] + xyxy[:, 2]) / 2, xyxy[:, 3]]
-        return xyxy, feet
+        """Trả về (boxes Nx4, feet Nx2) theo pixel, sắp theo độ tin cậy giảm dần."""
+        out = self.sess.run(None, {"image": preprocess(frame)[None]})[0][0]
+        boxes, feet, _ = decode(out, self.conf)
+        h, w = frame.shape[:2]
+        return boxes * np.float32([w, h, w, h]), feet * np.float32([w, h])
