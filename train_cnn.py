@@ -1,4 +1,4 @@
-"""Train CNN từ đầu trên Colab GPU. YOLO (best.pt), nếu có, CHỈ dùng để gắn nhãn train/val."""
+
 import os, shutil, time, zlib, random
 from pathlib import Path
 import cv2
