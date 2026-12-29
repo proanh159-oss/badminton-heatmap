@@ -50,11 +50,11 @@ Tốc độ trên video thử 144 giây (AMD Ryzen 5 7235HS, chạy bằng CPU):
 ## Cài đặt và chạy
 
     pip install -r requirements.txt
-    python main.py --source match.mp4 --weights cnn448.onnx --half both
+    python main.py --source demo.mp4 --weights cnn448.onnx --half both --window 30 --recalib
 
 | Tùy chọn | Ý nghĩa |
 |---|---|
-| `--source match.mp4` | Dùng video đã chuẩn bị nằm trong cùng folder với main.py  |
+| `--source demo.mp4` | Dùng video đã chuẩn bị nằm trong cùng folder với main.py  |
 | `--recalib` | Chọn lại 4 góc sân |
 | `--window 30` | Đổi mốc lưu (mặc định 600 giây) |
 | `--doubles` | Đánh đôi |
