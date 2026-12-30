@@ -12,7 +12,10 @@ và hiển thị heatmap trực tiếp.
 | 3 | Đoàn Tấn Tài | 25134093 |
 | 4 | Vũ Đình Minh | 25134062 |
 
-![Giao diện chương trình](docs/giao_dien.png)
+## Video
+
+- 📖 [Video hướng dẫn sử dụng](https://youtu.be/CBMo7_zp44Y)
+- 🎬 [Video demo nửa sân](https://www.youtube.com/watch?v=Pqe-AN4T_LM&t=6s)
 
 ## Cách làm
 - **Phát hiện:** CNN do nhóm tự thiết kế (khoảng 1,73 triệu tham số), huấn luyện từ đầu, đoán điểm chân và
@@ -44,8 +47,6 @@ train CNN trên Google Colab → xuất ONNX.
 | 0,995 | 0,981 | 0,992 | 3,2 px |
 
 Tốc độ trên video thử 144 giây (AMD Ryzen 5 7235HS, chạy bằng CPU): **26,3 FPS**, độ trễ trung bình 44 ms.
-
-![Thống kê cuối video](docs/thong_ke.png)
 
 ## Cài đặt và chạy
 Cài đặt
