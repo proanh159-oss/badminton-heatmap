@@ -52,8 +52,9 @@ Cài đặt
 
 Yêu cầu: Windows 10/11, Python 3 bản 64-bit (nhóm chạy trên 3.14), Git. Không cần GPU.
 Tải mã nguồn (đã kèm sẵn model cnn448.onnx):
+
     git clone https://github.com/proanh159-oss/badminton-heatmap.git
-cd badminton-heatmap
+    cd badminton-heatmap
 . Chuẩn bị video: đặt file (ví dụ match.mp4, không kèm trong repo) vào thư mục dự án. Camera đứng yên phía sau cuối sân, thấy đủ 4 góc; cắt bỏ cảnh quay cận và chiếu lại.
 
     pip install -r requirements.txt
