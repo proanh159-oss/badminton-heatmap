@@ -48,13 +48,20 @@ Tốc độ trên video thử 144 giây (AMD Ryzen 5 7235HS, chạy bằng CPU):
 ![Thống kê cuối video](docs/thong_ke.png)
 
 ## Cài đặt và chạy
+Cài đặt
+
+Yêu cầu: Windows 10/11, Python 3 bản 64-bit (nhóm chạy trên 3.14), Git. Không cần GPU.
+Tải mã nguồn (đã kèm sẵn model cnn448.onnx):
+    git clone https://github.com/proanh159-oss/badminton-heatmap.git
+cd badminton-heatmap
+. Chuẩn bị video: đặt file (ví dụ match.mp4, không kèm trong repo) vào thư mục dự án. Camera đứng yên phía sau cuối sân, thấy đủ 4 góc; cắt bỏ cảnh quay cận và chiếu lại.
 
     pip install -r requirements.txt
-    python main.py --source demo.mp4 --weights cnn448.onnx --half both --window 30 --recalib
+    python main.py --source match.mp4 --weights cnn448.onnx --half both --window 30 --recalib
 
 | Tùy chọn | Ý nghĩa |
 |---|---|
-| `--source demo.mp4` | Dùng video đã chuẩn bị nằm trong cùng folder với main.py  |
+| `--source 0` | 	Dùng camera  |
 | `--recalib` | Chọn lại 4 góc sân |
 | `--window 30` | Đổi mốc lưu (mặc định 600 giây) |
 | `--doubles` | Đánh đôi |
